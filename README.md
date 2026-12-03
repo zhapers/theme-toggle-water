@@ -4,9 +4,9 @@ Animasi pergantian mode terang dan gelap untuk web. Saat tombol ditekan, warna
 tema baru merembes keluar dari tombol seperti air yang menggenang, bukan muncul
 sekejap dan bukan sekadar lingkaran rapi.
 
-Dipakai di dashboard [TambakCare](https://www.tambakcare.my.id) sebelum diganti
-animasi standar. Repo ini menyimpan versinya supaya tidak hilang dan bisa
-dipakai lagi di proyek lain.
+Dipakai di dashboard [TambakCare](https://www.tambakcare.my.id) sampai Desember 2026,
+lalu diganti circular reveal standar 600 ms (commit `107163a`). Repo ini menyimpan
+versi air merembes supaya tidak hilang dan bisa dipakai lagi di proyek lain.
 
 ![Pratinjau animasi: mode terang berubah menjadi mode gelap, bentuknya merembes dari tombol di kanan atas](assets/water-reveal.svg)
 
@@ -60,6 +60,29 @@ const r = base * (1 + g * terrain + flow * (1 - s) + riv);
   satu sisi.
 
 Empat angka itu yang memisahkan animasi ini dari circular reveal biasa.
+
+### Dibanding circular reveal
+
+TambakCare sekarang memakai versi yang lebih sederhana. Bedanya hanya di bagian
+ketiga: bentuknya lingkaran, dan dianimasikan CSS tanpa JavaScript per frame.
+
+```css
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--vt-x) var(--vt-y)); }
+  to   { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); }
+}
+:root.theme-vt::view-transition-new(root) {
+  animation: theme-reveal 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+```
+
+| | Air merembes | Circular reveal |
+| --- | --- | --- |
+| Bentuk | Polygon 240 titik, tepi berlekuk | Lingkaran |
+| Durasi | 2000 ms, dua tahap | 600 ms, satu kurva |
+| Penggerak | `requestAnimationFrame` menulis `--clip` | Keyframes CSS, posisi di-set sekali |
+| Beban | Hitung 240 titik tiap frame | Hampir nol |
+| Cocok untuk | Momen yang ingin diingat | Tombol yang sering ditekan |
 
 ## Ritmenya
 
