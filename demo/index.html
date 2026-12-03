@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Theme toggle: air merembes</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f8fb; --card: #ffffff; --ink: #013d64; --muted: #4b6a82; --btn: #0f4c7a;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --page: #07131e; --card: #102a3e; --ink: #e6eef4; --muted: #9fb3c4; --btn: #0f4c7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--page); color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, sans-serif;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; }
+  main { display: grid; gap: 16px; padding: 0 24px 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .card { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: 0 1px 0 rgb(0 0 0 / .06); }
+  .card p { margin: 4px 0 0; color: var(--muted); }
+  #toggle {
+    width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--btn); color: #fff; display: grid; place-items: center;
+  }
+
+  /* Bagian inti: lapisan lama diam, lapisan baru dipotong polygon dari JS. */
+  @keyframes theme-keep { to { opacity: 1; } }
+  :root.theme-vt::view-transition-old(root),
+  :root.theme-vt::view-transition-new(root) {
+    animation: theme-keep 2.05s both;
+    mix-blend-mode: normal;
+  }
+  :root.theme-vt::view-transition-new(root) { clip-path: var(--clip); }
+</style>
+</head>
+<body>
+<header>
+  <strong>Tambak A</strong>
+  <button id="toggle" type="button" aria-label="Ganti tema">&#9728;</button>
+</header>
+<main>
+  <div class="card"><strong>Suhu 29.4 &deg;C</strong><p>pH 7.8 &middot; DO 6.1 mg/L</p></div>
+  <div class="card"><strong>Salinitas 18.5 ppt</strong><p>Semua alat normal</p></div>
+  <div class="card"><strong>Perawatan</strong><p>2 tugas hari ini</p></div>
+</main>
+<script>
+  const DUR = 2000;
+  const root = document.documentElement;
+
+  // Sama persis dengan shape() di src/ThemeToggle.tsx.
+  function shape(cx, cy, p, R) {
+    const H = 0.55, N = 240, R1 = R * 0.27, pts = [];
+    const q = Math.min(1, p / H), s = p < H ? 0 : (p - H) / (1 - H);
+    const base = p < H ? 4 + (R1 - 4) * (q * 0.7 + q * q * 0.3) : R1 + (R * 1.1 - R1) * (s * s * (0.4 + 0.6 * s) + 0.35 * s * (1 - s));
+    const g = p < H ? 0.1 + 0.2 * q : 0.3 * Math.pow(1 - s, 1.2);
+    const fing = p < H ? 0.18 * q * q : 0.18 * Math.pow(1 - s, 2);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const terrain = Math.sin(a * 2 + 1.3) * 0.5 + Math.sin(a * 3 + 4) * 0.35 + Math.sin(a * 5 + 2) * 0.15;
+      const flow = Math.sin(a * 4 + p * 6) * 0.04 + Math.sin(a * 8 - p * 10 + 1) * 0.045 + Math.sin(a * 13 + p * 8 + 2) * 0.02;
+      const riv = Math.pow(Math.max(0, Math.sin(a * 3 + 2.1)), 2) * fing;
+      const r = base * (1 + g * terrain + flow * (1 - s) + riv);
+      pts.push(`${(cx + Math.cos(a) * r).toFixed(1)}px ${(cy + Math.sin(a) * r).toFixed(1)}px`);
+    }
+    return `polygon(${pts.join(",")})`;
+  }
+
+  let busy = false;
+  const btn = document.getElementById("toggle");
+  btn.addEventListener("click", () => {
+    if (busy) return;
+    const d = !root.classList.contains("dark");
+    const apply = () => {
+      root.classList.toggle("dark", d);
+      btn.innerHTML = d ? "&#9790;" : "&#9728;";
+    };
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+    busy = true;
+    const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * 1.15;
+    root.classList.add("theme-vt");
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => {
+      const t0 = performance.now();
+      (function f(now) {
+        const p = Math.min(1, (now - t0) / DUR);
+        root.style.setProperty("--clip", shape(cx, cy, p, R));
+        if (p < 1) requestAnimationFrame(f);
+      })(t0);
+    });
+    vt.finished.finally(() => {
+      root.style.removeProperty("--clip");
+      root.classList.remove("theme-vt");
+      busy = false;
+    });
+  });
+</script>
+</body>
+</html>

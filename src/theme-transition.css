@@ -1,0 +1,14 @@
+/* Toggle tema: air merembes dari tombol (clip-path dihitung di ThemeToggle.tsx). */
+@keyframes theme-keep {
+  to {
+    opacity: 1;
+  }
+}
+:root.theme-vt::view-transition-old(root),
+:root.theme-vt::view-transition-new(root) {
+  animation: theme-keep var(--d, 2.05s) both;
+  mix-blend-mode: normal;
+}
+:root.theme-vt::view-transition-new(root) {
+  clip-path: var(--clip);
+}
